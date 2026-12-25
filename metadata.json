@@ -1,0 +1,6 @@
+{
+  "name": "FitBreath",
+  "description": "Ứng dụng Hít thở Box Breathing và Đếm ngược nghỉ Gym với Dark Mode, âm thanh Web Audio/Tone và thống kê",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

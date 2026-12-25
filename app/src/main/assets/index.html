@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>FitBreath - Hít Thở & Tập Gym</title>
+  <style>
+    :root {
+      --bg-dark: #121212;
+      --surface-dark: #1E1E1E;
+      --surface-card: #252525;
+      --surface-border: #333333;
+      --teal-primary: #26A69A;
+      --teal-glow: rgba(38, 166, 154, 0.45);
+      --teal-dark: #00766c;
+      --blue-accent: #42A5F5;
+      --red-accent: #EF5350;
+      --text-main: #FFFFFF;
+      --text-muted: #AAAAAA;
+      --text-sub: #888888;
+      --rail-width: 90px;
+      --nav-height: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Layout structure */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .main-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Screen Views */
+    .screen-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: fadeIn 0.25s ease-out;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top App Bar Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: #181818;
+      border-bottom: 1px solid var(--surface-border);
+      z-index: 10;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--teal-primary), var(--blue-accent));
+      color: #fff;
+    }
+
+    .brand-badge svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .status-indicators {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--surface-border);
+      background: var(--surface-dark);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip-btn.active {
+      background: rgba(38, 166, 154, 0.15);
+      border-color: var(--teal-primary);
+      color: var(--teal-primary);
+    }
+
+    .chip-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    /* =========================================
+       Navigation: Mobile Bottom Bar & Desktop Rail
+       ========================================= */
+    .bottom-nav {
+      display: flex;
+      background: var(--surface-dark);
+      border-top: 1px solid var(--surface-border);
+      height: var(--nav-height);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      z-index: 20;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      gap: 4px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .nav-item .icon-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 28px;
+      border-radius: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    .nav-item.active {
+      color: var(--teal-primary);
+    }
+
+    .nav-item.active .icon-wrapper {
+      background: rgba(38, 166, 154, 0.18);
+      color: var(--teal-primary);
+    }
+
+    .nav-rail {
+      display: none;
+      width: var(--rail-width);
+      background: var(--surface-dark);
+      border-right: 1px solid var(--surface-border);
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      gap: 16px;
+      z-index: 20;
+    }
+
+    /* Wide screen media query >= 600px */
+    @media (min-width: 600px) {
+      .bottom-nav {
+        display: none !important;
+      }
+      .nav-rail {
+        display: flex !important;
+      }
+      .content-area {
+        padding: 28px;
+      }
+    }
+
+    /* =========================================
+       1. SCREEN: BREATHING (HÍT THỞ)
+       ========================================= */
+    .breathing-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 480px;
+      text-align: center;
+      padding: 10px 0 20px 0;
+    }
+
+    .screen-header-box h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .screen-header-box p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Breathing Orb Stage */
+    .orb-stage {
+      position: relative;
+      width: 290px;
+      height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    .outer-glow-ring {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 2px dashed rgba(38, 166, 154, 0.25);
+      animation: slowRotate 24s linear infinite;
+    }
+
+    @keyframes slowRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .pulse-wave {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: var(--teal-glow);
+      opacity: 0.25;
+      transform: scale(1);
+      transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .breathing-orb {
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #4db6ac, var(--teal-primary) 65%, var(--teal-dark) 100%);
+      box-shadow: 0 0 35px var(--teal-glow), 0 0 80px rgba(38, 166, 154, 0.25);
+      transform: scale(1);
+      transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform;
+    }
+
+    .orb-content {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    .orb-phase-label {
+      font-size: 20px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+      min-height: 28px;
+    }
+
+    .orb-counter {
+      font-size: 52px;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1;
+      margin-top: 2px;
+      min-height: 52px;
+    }
+
+    .breath-phase-guide {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .phase-dot {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-sub);
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: var(--surface-dark);
+      border: 1px solid var(--surface-border);
+      transition: all 0.3s ease;
+    }
+
+    .phase-dot.active {
+      color: var(--teal-primary);
+      border-color: var(--teal-primary);
+      background: rgba(38, 166, 154, 0.15);
+      font-weight: 600;
+    }
+
+    /* Main CTA Action Button */
+    .cta-btn {
+      width: 100%;
+      max-width: 360px;
+      height: 54px;
+      border-radius: 27px;
+      border: none;
+      background: var(--teal-primary);
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 14px rgba(38, 166, 154, 0.35);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cta-btn.running {
+      background: var(--red-accent);
+      box-shadow: 0 4px 14px rgba(239, 83, 80, 0.35);
+    }
+
+    /* =========================================
+       2. SCREEN: GYM WORKOUT & REST TIMER
+       ========================================= */
+    .gym-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    @media (min-width: 720px) {
+      .gym-grid {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+      .gym-workouts-col {
+        flex: 1.25;
+      }
+      .gym-timer-col {
+        flex: 0.95;
+        position: sticky;
+        top: 0;
+      }
+    }
+
+    .card {
+      background: var(--surface-dark);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+
+    /* Rest Timer Card */
+    .rest-timer-card {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .rest-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .timer-circle-wrap {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .timer-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .timer-circle-bg {
+      fill: none;
+      stroke: #2A2A2A;
+      stroke-width: 8;
+    }
+
+    .timer-circle-progress {
+      fill: none;
+      stroke: var(--teal-primary);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.8s linear, stroke 0.3s ease;
+    }
+
+    .timer-circle-progress.active {
+      stroke: var(--teal-primary);
+      filter: drop-shadow(0 0 6px var(--teal-glow));
+    }
+
+    .timer-display-inner {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-seconds-text {
+      font-size: 46px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .timer-seconds-text.running {
+      color: var(--teal-primary);
+    }
+
+    .timer-status-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    .preset-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .preset-btn {
+      flex: 1;
+      max-width: 90px;
+      height: 44px;
+      border-radius: 22px;
+      border: 1px solid var(--surface-border);
+      background: var(--surface-card);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preset-btn:hover {
+      background: #303030;
+      border-color: #444;
+    }
+
+    .preset-btn:active {
+      transform: scale(0.95);
+      background: var(--teal-primary);
+      color: #fff;
+    }
+
+    .cancel-timer-btn {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: var(--red-accent);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+
+    .cancel-timer-btn:hover {
+      background: rgba(239, 83, 80, 0.1);
+    }
+
+    /* Workouts list */
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .workout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .workout-card {
+      background: var(--surface-dark);
+      border: 1px solid var(--surface-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .workout-card:hover {
+      border-color: #3f3f3f;
+      background: #222222;
+    }
+
+    .workout-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .workout-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .workout-muscle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .workout-badge {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--teal-primary);
+      background: rgba(38, 166, 154, 0.12);
+      padding: 6px 12px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    /* =========================================
+       3. SCREEN: STATS & SETTINGS
+       ========================================= */
+    .stats-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface-dark);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .stat-value.teal {
+      color: var(--teal-primary);
+    }
+
+    .stat-value.blue {
+      color: var(--blue-accent);
+    }
+
+    /* Settings section */
+    .settings-group {
+      background: var(--surface-dark);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 8px 18px;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 16px;
+    }
+
+    .setting-item:not(:last-child) {
+      border-bottom: 1px solid #2A2A2A;
+    }
+
+    .setting-label {
+      font-size: 15px;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Custom Switch Toggle */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #383838;
+      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 30px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--teal-primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    /* Reset button */
+    .reset-btn {
+      width: 100%;
+      padding: 14px;
+      background: rgba(239, 83, 80, 0.1);
+      color: var(--red-accent);
+      border: 1px solid rgba(239, 83, 80, 0.3);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: 10px;
+    }
+
+    .reset-btn:hover {
+      background: rgba(239, 83, 80, 0.2);
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      background: #333333;
+      color: #FFF;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand-title">
+        <div class="brand-badge">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z" style="display:none"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+        </div>
+        <span>FitBreath</span>
+      </div>
+      <div class="status-indicators">
+        <button id="quickSoundBtn" class="chip-btn active" title="Bật/Tắt âm thanh">
+          <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          <span id="quickSoundText">Bật tiếng</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body: Navigation Rail (Desktop) + Content -->
+    <div class="main-body">
+      <!-- Desktop Navigation Rail -->
+      <nav class="nav-rail" aria-label="Điều hướng chính">
+        <div class="nav-item active" data-tab="breathing">
+          <div class="icon-wrapper">
+            <svg viewBox="0 0 24 24"><path d="M12 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18v2z" style="display:none"/><path d="M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-1 8h2c2.76 0 5 2.24 5 5v3H6v-3c0-2.76 2.24-5 5-5z"/></svg>
+          </div>
+          <span>Hít thở</span>
+        </div>
+        <div class="nav-item" data-tab="gym">
+          <div class="icon-wrapper">
+            <svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43 1.43 1.43 2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43z"/></svg>
+          </div>
+          <span>Tập Gym</span>
+        </div>
+        <div class="nav-item" data-tab="stats">
+          <div class="icon-wrapper">
+            <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+          </div>
+          <span>Thống kê</span>
+        </div>
+      </nav>
+
+      <!-- Content Area -->
+      <main class="content-area">
+        <!-- 1. SCREEN: BREATHING -->
+        <section id="screen-breathing" class="screen-view active">
+          <div class="breathing-container">
+            <div class="screen-header-box">
+              <h2>Box Breathing (4-4-4-4)</h2>
+              <p>Giảm căng thẳng & tập trung sâu</p>
+            </div>
+
+            <!-- Animated Breathing Orb Stage -->
+            <div class="orb-stage">
+              <div class="outer-glow-ring"></div>
+              <div id="pulseWave" class="pulse-wave"></div>
+              <div id="breathingOrb" class="breathing-orb"></div>
+              <div class="orb-content">
+                <span id="phaseLabel" class="orb-phase-label">Sẵn sàng</span>
+                <span id="countdownNumber" class="orb-counter">4</span>
+              </div>
+            </div>
+
+            <!-- Phase Indicator Dots -->
+            <div class="breath-phase-guide">
+              <span id="phaseDot-0" class="phase-dot active">Hít vào 4s</span>
+              <span id="phaseDot-1" class="phase-dot">Giữ hơi 4s</span>
+              <span id="phaseDot-2" class="phase-dot">Thở ra 4s</span>
+              <span id="phaseDot-3" class="phase-dot">Nghỉ 4s</span>
+            </div>
+
+            <!-- Start / Stop Button -->
+            <button id="toggleBreathBtn" class="cta-btn" type="button">
+              <svg id="breathBtnIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span id="breathBtnText">Bắt đầu tập</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. SCREEN: GYM WORKOUT & REST TIMER -->
+        <section id="screen-gym" class="screen-view">
+          <div class="gym-grid">
+            <!-- Rest Timer Card -->
+            <div class="gym-timer-col">
+              <div class="card rest-timer-card">
+                <p class="rest-title">Nghỉ giữa hiệp (Bấm để tính +1 hiệp)</p>
+
+                <!-- Circular Progress Timer -->
+                <div class="timer-circle-wrap">
+                  <svg class="timer-svg" viewBox="0 0 160 160">
+                    <circle class="timer-circle-bg" cx="80" cy="80" r="70" />
+                    <circle id="timerProgressCircle" class="timer-circle-progress" cx="80" cy="80" r="70" />
+                  </svg>
+                  <div class="timer-display-inner">
+                    <span id="restTimerDisplay" class="timer-seconds-text">00s</span>
+                    <span id="timerStatusHint" class="timer-status-hint">Chọn thời gian nghỉ</span>
+                  </div>
+                </div>
+
+                <!-- Presets: 30s, 60s, 90s -->
+                <div class="preset-buttons">
+                  <button class="preset-btn" data-time="30">30s</button>
+                  <button class="preset-btn" data-time="60">60s</button>
+                  <button class="preset-btn" data-time="90">90s</button>
+                </div>
+
+                <!-- Cancel Button -->
+                <button id="cancelTimerBtn" class="cancel-timer-btn" style="display: none;">Hủy đếm ngược</button>
+              </div>
+            </div>
+
+            <!-- Today's Workout List -->
+            <div class="gym-workouts-col">
+              <h3 class="section-title">
+                <span>Bài tập hôm nay</span>
+                <span id="gymSetsCounterBadge" class="workout-badge" style="font-size:12px">0 hiệp hoàn thành</span>
+              </h3>
+              <div class="workout-list" id="workoutListContainer">
+                <!-- Injected via JavaScript -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SCREEN: STATS & SETTINGS -->
+        <section id="screen-stats" class="screen-view">
+          <div class="stats-container">
+            <h2 style="font-size: 22px; font-weight: 700;">Thống kê & Cài đặt</h2>
+
+            <!-- Metrics Cards -->
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-title">Thời gian hít thở</span>
+                <span id="statBreathTime" class="stat-value teal">0p 0s</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-title">Tổng hiệp Gym</span>
+                <span id="statGymSets" class="stat-value blue">0 hiệp</span>
+              </div>
+            </div>
+
+            <!-- Settings Toggles -->
+            <h4 style="font-size: 14px; color: var(--text-muted); margin-top: 8px;">Tùy chọn phản hồi</h4>
+            <div class="settings-group">
+              <div class="setting-item">
+                <div>
+                  <div class="setting-label">Âm thanh báo nhịp thở / hết giờ nghỉ</div>
+                  <div class="setting-desc">Web Audio API phát tiếng bíp êm dịu khi chuyển nhịp</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="soundSwitch" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div>
+                  <div class="setting-label">Rung nhẹ khi đổi nhịp / hết giờ nghỉ</div>
+                  <div class="setting-desc">Haptic feedback rung nhẹ trên thiết bị di động</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="vibrateSwitch" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Reset Data Button -->
+            <button id="resetDataBtn" class="reset-btn" type="button">
+              Xóa và đặt lại toàn bộ dữ liệu thống kê
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Thanh điều hướng dưới">
+      <div class="nav-item active" data-tab="breathing">
+        <div class="icon-wrapper">
+          <svg viewBox="0 0 24 24"><path d="M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-1 8h2c2.76 0 5 2.24 5 5v3H6v-3c0-2.76 2.24-5 5-5z"/></svg>
+        </div>
+        <span>Hít thở</span>
+      </div>
+      <div class="nav-item" data-tab="gym">
+        <div class="icon-wrapper">
+          <svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43 1.43 1.43 2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43z"/></svg>
+        </div>
+        <span>Tập Gym</span>
+      </div>
+      <div class="nav-item" data-tab="stats">
+        <div class="icon-wrapper">
+          <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        </div>
+        <span>Thống kê</span>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Dữ liệu đã được lưu!</div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       FITBREATH WEB APPLICATION LOGIC
+       - State & localStorage persistence
+       - Web Audio API Sound Synthesizer (Zero external files needed)
+       - Haptic Vibration API
+       - Box Breathing Cycle (Inhale 4s -> Hold 4s -> Exhale 4s -> Rest 4s)
+       - Gym Rest Timer with SVG ring progress & set counter
+       ======================================================================== */
+
+    // 1. STORAGE LAYER (localStorage)
+    const STORAGE_KEYS = {
+      TOTAL_BREATH_SECONDS: 'fitbreath_total_breath_seconds',
+      TOTAL_GYM_SETS: 'fitbreath_total_gym_sets',
+      SOUND_ENABLED: 'fitbreath_sound_enabled',
+      VIBRATION_ENABLED: 'fitbreath_vibration_enabled'
+    };
+
+    const AppStorage = {
+      getTotalBreathSeconds() {
+        const val = localStorage.getItem(STORAGE_KEYS.TOTAL_BREATH_SECONDS);
+        return val ? parseInt(val, 10) : 0;
+      },
+      setTotalBreathSeconds(val) {
+        localStorage.setItem(STORAGE_KEYS.TOTAL_BREATH_SECONDS, val.toString());
+      },
+      getTotalGymSets() {
+        const val = localStorage.getItem(STORAGE_KEYS.TOTAL_GYM_SETS);
+        return val ? parseInt(val, 10) : 0;
+      },
+      setTotalGymSets(val) {
+        localStorage.setItem(STORAGE_KEYS.TOTAL_GYM_SETS, val.toString());
+      },
+      isSoundEnabled() {
+        const val = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
+        return val !== null ? val === 'true' : true;
+      },
+      setSoundEnabled(enabled) {
+        localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, enabled.toString());
+      },
+      isVibrationEnabled() {
+        const val = localStorage.getItem(STORAGE_KEYS.VIBRATION_ENABLED);
+        return val !== null ? val === 'true' : true;
+      },
+      setVibrationEnabled(enabled) {
+        localStorage.setItem(STORAGE_KEYS.VIBRATION_ENABLED, enabled.toString());
+      },
+      resetAll() {
+        localStorage.removeItem(STORAGE_KEYS.TOTAL_BREATH_SECONDS);
+        localStorage.removeItem(STORAGE_KEYS.TOTAL_GYM_SETS);
+      }
+    };
+
+    // State Variables
+    let totalBreathSec = AppStorage.getTotalBreathSeconds();
+    let totalGymSets = AppStorage.getTotalGymSets();
+    let soundOn = AppStorage.isSoundEnabled();
+    let vibrateOn = AppStorage.isVibrationEnabled();
+
+    // 2. AUDIO & HAPTIC SYSTEM (Web Audio API)
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Play synthesized tone for breathing phase changes
+    function playBeepTone(freq = 520, duration = 0.15) {
+      if (!soundOn) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+        // Smooth volume envelope to avoid clicks
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {
+        console.warn('Web Audio playback error:', e);
+      }
+    }
+
+    // Play double chime tone for Gym timer finish
+    function playRestFinishChime() {
+      if (!soundOn) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const notes = [659.25, 880.00]; // E5, A5
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const startTime = now + (idx * 0.18);
+          const duration = 0.28;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.4, startTime + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        });
+      } catch (e) {
+        console.warn('Chime playback error:', e);
+      }
+    }
+
+    // Haptic vibration
+    function triggerHaptic(duration = 120) {
+      if (!vibrateOn) return;
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(duration);
+        } catch (e) {}
+      }
+    }
+
+    // 3. UI TAB NAVIGATION
+    const navItems = document.querySelectorAll('.nav-item');
+    const screenViews = document.querySelectorAll('.screen-view');
+
+    function switchTab(tabId) {
+      navItems.forEach(item => {
+        item.classList.toggle('active', item.dataset.tab === tabId);
+      });
+      screenViews.forEach(screen => {
+        screen.classList.toggle('active', screen.id === `screen-${tabId}`);
+      });
+      updateStatsUI();
+    }
+
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        // Unlock audio context on user gesture
+        getAudioContext();
+        switchTab(item.dataset.tab);
+      });
+    });
+
+    // 4. BOX BREATHING LOGIC
+    // Phases: INHALE (4s, scale 1.5) -> HOLD_IN (4s, scale 1.5) -> EXHALE (4s, scale 0.8) -> HOLD_OUT (4s, scale 0.8)
+    const BREATH_PHASES = [
+      { label: 'Hít vào', seconds: 4, scale: 1.5, dotId: 'phaseDot-0' },
+      { label: 'Giữ hơi', seconds: 4, scale: 1.5, dotId: 'phaseDot-1' },
+      { label: 'Thở ra', seconds: 4, scale: 0.8, dotId: 'phaseDot-2' },
+      { label: 'Nghỉ', seconds: 4, scale: 0.8, dotId: 'phaseDot-3' }
+    ];
+
+    let isBreathRunning = false;
+    let breathTimerInterval = null;
+    let currentPhaseIndex = 0;
+    let currentSecondsLeft = 4;
+
+    const breathingOrb = document.getElementById('breathingOrb');
+    const pulseWave = document.getElementById('pulseWave');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const countdownNumber = document.getElementById('countdownNumber');
+    const toggleBreathBtn = document.getElementById('toggleBreathBtn');
+    const breathBtnText = document.getElementById('breathBtnText');
+    const breathBtnIcon = document.getElementById('breathBtnIcon');
+
+    function updatePhaseUI(phase) {
+      phaseLabel.textContent = phase.label;
+      countdownNumber.textContent = currentSecondsLeft;
+
+      // Apply animated CSS scale transform matching Compose tween(4000ms)
+      breathingOrb.style.transform = `scale(${phase.scale})`;
+      pulseWave.style.transform = `scale(${phase.scale * 1.15})`;
+
+      // Update phase dots
+      BREATH_PHASES.forEach((p, idx) => {
+        const dot = document.getElementById(p.dotId);
+        if (dot) dot.classList.toggle('active', idx === currentPhaseIndex);
+      });
+    }
+
+    function startBreathing() {
+      isBreathRunning = true;
+      currentPhaseIndex = 0;
+      const phase = BREATH_PHASES[currentPhaseIndex];
+      currentSecondsLeft = phase.seconds;
+
+      toggleBreathBtn.classList.add('running');
+      breathBtnText.textContent = 'Dừng lại';
+      breathBtnIcon.innerHTML = '<path d="M6 6h12v12H6z"/>';
+
+      // Play start sound & vibrate
+      playBeepTone(520, 0.15);
+      triggerHaptic(120);
+
+      updatePhaseUI(phase);
+
+      breathTimerInterval = setInterval(() => {
+        currentSecondsLeft--;
+        totalBreathSec++;
+        AppStorage.setTotalBreathSeconds(totalBreathSec);
+
+        if (currentSecondsLeft > 0) {
+          countdownNumber.textContent = currentSecondsLeft;
+        } else {
+          // Advance to next phase
+          currentPhaseIndex = (currentPhaseIndex + 1) % BREATH_PHASES.length;
+          const nextPhase = BREATH_PHASES[currentPhaseIndex];
+          currentSecondsLeft = nextPhase.seconds;
+
+          // Sound & haptic for new phase
+          playBeepTone(520, 0.15);
+          triggerHaptic(120);
+
+          updatePhaseUI(nextPhase);
+        }
+      }, 1000);
+    }
+
+    function stopBreathing() {
+      isBreathRunning = false;
+      if (breathTimerInterval) {
+        clearInterval(breathTimerInterval);
+        breathTimerInterval = null;
+      }
+
+      toggleBreathBtn.classList.remove('running');
+      breathBtnText.textContent = 'Bắt đầu tập';
+      breathBtnIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+
+      phaseLabel.textContent = 'Sẵn sàng';
+      countdownNumber.textContent = '4';
+      breathingOrb.style.transform = 'scale(1)';
+      pulseWave.style.transform = 'scale(1)';
+
+      BREATH_PHASES.forEach((p, idx) => {
+        const dot = document.getElementById(p.dotId);
+        if (dot) dot.classList.toggle('active', idx === 0);
+      });
+      updateStatsUI();
+    }
+
+    toggleBreathBtn.addEventListener('click', () => {
+      getAudioContext();
+      if (isBreathRunning) {
+        stopBreathing();
+      } else {
+        startBreathing();
+      }
+    });
+
+    // 5. GYM WORKOUT LIST & REST TIMER
+    const WORKOUT_ITEMS = [
+      { name: "Hít đất (Push-up)", muscle: "Ngực & Tay sau", sets: "4 hiệp x 15 lần" },
+      { name: "Kéo xà (Pull-up)", muscle: "Lưng & Tay trước", sets: "4 hiệp x 8 lần" },
+      { name: "Squat (Gánh đùi)", muscle: "Chân & Mông", sets: "4 hiệp x 12 lần" },
+      { name: "Plank", muscle: "Bụng / Core", sets: "3 hiệp x 60 giây" },
+      { name: "Vai ngang (Lateral Raise)", muscle: "Vai", sets: "3 hiệp x 15 lần" }
+    ];
+
+    function renderWorkouts() {
+      const container = document.getElementById('workoutListContainer');
+      container.innerHTML = '';
+      WORKOUT_ITEMS.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'workout-card';
+        card.innerHTML = `
+          <div class="workout-info">
+            <span class="workout-name">${item.name}</span>
+            <span class="workout-muscle">${item.muscle}</span>
+          </div>
+          <span class="workout-badge">${item.sets}</span>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Gym Rest Timer State
+    let gymRestInterval = null;
+    let gymRestTotal = 0;
+    let gymRestLeft = 0;
+
+    const restTimerDisplay = document.getElementById('restTimerDisplay');
+    const timerProgressCircle = document.getElementById('timerProgressCircle');
+    const cancelTimerBtn = document.getElementById('cancelTimerBtn');
+    const timerStatusHint = document.getElementById('timerStatusHint');
+    const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 70; // ~439.82
+
+    function updateProgressRing(left, total) {
+      if (total <= 0) {
+        timerProgressCircle.style.strokeDashoffset = '0';
+        return;
+      }
+      const fraction = left / total;
+      const offset = CIRCLE_CIRCUMFERENCE * (1 - fraction);
+      timerProgressCircle.style.strokeDashoffset = offset.toString();
+    }
+
+    function startGymRest(seconds) {
+      getAudioContext();
+      // Record completed set
+      totalGymSets++;
+      AppStorage.setTotalGymSets(totalGymSets);
+      showToast(`+1 Hiệp hoàn thành! (Tổng: ${totalGymSets} hiệp)`);
+      updateStatsUI();
+
+      if (gymRestInterval) clearInterval(gymRestInterval);
+
+      gymRestTotal = seconds;
+      gymRestLeft = seconds;
+
+      restTimerDisplay.textContent = `${gymRestLeft}s`;
+      restTimerDisplay.classList.add('running');
+      timerProgressCircle.classList.add('active');
+      cancelTimerBtn.style.display = 'inline-block';
+      timerStatusHint.textContent = 'Đang đếm ngược nghỉ...';
+
+      updateProgressRing(gymRestLeft, gymRestTotal);
+
+      gymRestInterval = setInterval(() => {
+        gymRestLeft--;
+        if (gymRestLeft > 0) {
+          restTimerDisplay.textContent = `${gymRestLeft}s`;
+          updateProgressRing(gymRestLeft, gymRestTotal);
+        } else {
+          // Timer finished
+          clearInterval(gymRestInterval);
+          gymRestInterval = null;
+
+          restTimerDisplay.textContent = '00s';
+          restTimerDisplay.classList.remove('running');
+          timerProgressCircle.classList.remove('active');
+          cancelTimerBtn.style.display = 'none';
+          timerStatusHint.textContent = 'Hết giờ nghỉ! Vào hiệp tiếp theo!';
+          updateProgressRing(0, gymRestTotal);
+
+          // Beep & haptic chime
+          playRestFinishChime();
+          triggerHaptic(400);
+        }
+      }, 1000);
+    }
+
+    function cancelGymRest() {
+      if (gymRestInterval) {
+        clearInterval(gymRestInterval);
+        gymRestInterval = null;
+      }
+      gymRestLeft = 0;
+      restTimerDisplay.textContent = '00s';
+      restTimerDisplay.classList.remove('running');
+      timerProgressCircle.classList.remove('active');
+      cancelTimerBtn.style.display = 'none';
+      timerStatusHint.textContent = 'Đã hủy thời gian nghỉ';
+      updateProgressRing(0, 1);
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sec = parseInt(btn.dataset.time, 10);
+        startGymRest(sec);
+      });
+    });
+
+    cancelTimerBtn.addEventListener('click', cancelGymRest);
+
+    // 6. STATS & SETTINGS UI
+    const statBreathTime = document.getElementById('statBreathTime');
+    const statGymSets = document.getElementById('statGymSets');
+    const gymSetsCounterBadge = document.getElementById('gymSetsCounterBadge');
+    const soundSwitch = document.getElementById('soundSwitch');
+    const vibrateSwitch = document.getElementById('vibrateSwitch');
+    const quickSoundBtn = document.getElementById('quickSoundBtn');
+    const quickSoundText = document.getElementById('quickSoundText');
+    const resetDataBtn = document.getElementById('resetDataBtn');
+
+    function updateStatsUI() {
+      const minutes = Math.floor(totalBreathSec / 60);
+      const seconds = totalBreathSec % 60;
+      statBreathTime.textContent = `${minutes}p ${seconds}s`;
+      statGymSets.textContent = `${totalGymSets} hiệp`;
+      if (gymSetsCounterBadge) {
+        gymSetsCounterBadge.textContent = `${totalGymSets} hiệp đã tập`;
+      }
+    }
+
+    function updateSoundControls() {
+      soundSwitch.checked = soundOn;
+      quickSoundBtn.classList.toggle('active', soundOn);
+      quickSoundText.textContent = soundOn ? 'Bật tiếng' : 'Tắt tiếng';
+    }
+
+    soundSwitch.addEventListener('change', (e) => {
+      soundOn = e.target.checked;
+      AppStorage.setSoundEnabled(soundOn);
+      updateSoundControls();
+      if (soundOn) {
+        getAudioContext();
+        playBeepTone(520, 0.1);
+      }
+    });
+
+    quickSoundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      AppStorage.setSoundEnabled(soundOn);
+      updateSoundControls();
+      if (soundOn) {
+        getAudioContext();
+        playBeepTone(520, 0.1);
+      }
+    });
+
+    vibrateSwitch.addEventListener('change', (e) => {
+      vibrateOn = e.target.checked;
+      AppStorage.setVibrationEnabled(vibrateOn);
+      if (vibrateOn) triggerHaptic(120);
+    });
+
+    resetDataBtn.addEventListener('click', () => {
+      if (confirm('Bạn có chắc chắn muốn xóa toàn bộ thống kê thời gian hít thở và số hiệp Gym?')) {
+        totalBreathSec = 0;
+        totalGymSets = 0;
+        AppStorage.resetAll();
+        updateStatsUI();
+        showToast('Đã đặt lại dữ liệu thống kê thành công!');
+      }
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Initialize App
+    soundSwitch.checked = soundOn;
+    vibrateSwitch.checked = vibrateOn;
+    updateSoundControls();
+    renderWorkouts();
+    updateStatsUI();
+
+    // Enable audio context automatically upon first interaction anywhere
+    window.addEventListener('click', () => { getAudioContext(); }, { once: true });
+    window.addEventListener('touchstart', () => { getAudioContext(); }, { once: true });
+  </script>
+</body>
+</html>
